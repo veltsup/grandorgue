@@ -41,6 +41,12 @@ cmake -S . -B build-asan -DGOBRIDGE_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug
 cmake --build build-asan && ctest --test-dir build-asan
 ```
 
+On Windows the transport is a named pipe whose DACL admits only the current
+user. The Windows tests (`GOBridgeTestTransportWin`) also run under Wine 10
+when built statically with MinGW (`-DCMAKE_EXE_LINKER_FLAGS=-static`). Wine
+ignores `FILE_FLAG_FIRST_PIPE_INSTANCE`, so the listener also checks whether
+the pipe name is already in use before it creates the first instance.
+
 ## Licence
 
 MIT, see [LICENSE](../LICENSE), so programs under any licence can use the

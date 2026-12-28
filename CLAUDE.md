@@ -38,6 +38,14 @@ GrandOrgue is a sample-based pipe organ simulator written in C++20 with wxWidget
 ```
 Output: `build/linux/bin/` (executables), `build/linux/` (packages)
 
+**Build in a container (Linux and Windows, no build tools on the host):**
+```bash
+./build-scripts/for-container/build.sh linux
+./build-scripts/for-container/build.sh windows
+```
+Output: `build/linux/` and `build/win64/`. The packages include the VST Orgue
+plugin; other builds include it with `-DGO_BUILD_VST_ORGUE=ON`.
+
 **Manual build:**
 ```bash
 mkdir -p build/linux
@@ -51,7 +59,7 @@ make -j$(nproc)
 cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-g -DCMAKE_C_FLAGS=-g -G "Unix Makefiles" ../..
 make -j$(nproc)
 ```
-Debug builds link the bundled `cpptrace` library (`USE_INTERNAL_CPPTRACE` CMake option, submodule at `submodules/CppTrace`) and print a stack trace on assertion failure via `GOGuiApp::OnAssertFailure` (`src/grandorgue/gui/GOGuiApp.cpp`).
+All builds link the bundled `cpptrace` library (`USE_INTERNAL_CPPTRACE` CMake option, submodule at `submodules/CppTrace`), which `GOCrashHandler` uses for crash reports. A failed wxWidgets assertion prints a stack trace via `GOGuiApp::OnAssertFailure` (`src/grandorgue/gui/GOGuiApp.cpp`).
 
 **Create packages:**
 ```bash
@@ -78,65 +86,69 @@ ctest
 ./bin/GOTestExe
 ```
 
-**Code coverage (requires GO_BUILD_TESTING=ON):**
-The build system adds `--coverage` flag automatically when testing is enabled.
+**Code coverage:**
+`-DGO_BUILD_COVERAGE=ON` (default: OFF) adds the `--coverage` flag to Debug builds. `build-scripts/for-linux/build-for-tests.sh` turns it on by default for Debug and builds in `build/tests/`.
 
 ## Architecture Overview
+
+This is a summary. Read the detailed documents when a task needs them:
+
+- `docs/ARCHITECTURE.md`: modules, threads, the MIDI path, internal and
+  external interfaces, dependencies, risks
+- `docs/VST-BRIDGE.md`: how the VST Orgue plugin and GrandOrgue work together
+- `docs/VST-ORGUE-DEVENV.md`: building and code layout of VST Orgue
+
+Keep them up to date, see [Keeping Documentation Up to Date](#keeping-documentation-up-to-date).
 
 ### High-Level System Structure
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    Application Layer                         │
-│  (src/grandorgue/)                                           │
-│  GOApp, GODocument, GOOrganController, wxWidgets GUI        │
-└──────────────────────┬──────────────────────────────────────┘
-                       │
-┌──────────────────────┴──────────────────────────────────────┐
-│                    Core Engine Layer                         │
-│  (src/core/)                                                 │
-│  GOOrganModel, GOSoundEngine, GOSoundScheduler              │
-│  GOSoundingPipe, GOWindchest, Memory/File Utilities         │
-└──────────────────────┬──────────────────────────────────────┘
-                       │
-┌──────────────────────┴──────────────────────────────────────┐
-│                   Audio Backend Layer                        │
-│  (src/portaudio/, src/rt/)                                   │
-│  GOSoundPort → GOSoundPortaudioPort, GOSoundRtPort,         │
-│                GOSoundJackPort                               │
+│ Application: static library golib (src/grandorgue/)         │
+│   GUI:   GOGuiApp, GOAppWindow, GOGuiOrgan, panels, dialogs │
+│   Model: GOOrganController (inherits GOOrganModel),         │
+│          GOSoundingPipe, GOWindchest                        │
+│   Sound: GOSoundSystem, GOSoundOrganEngine, GOScheduler,    │
+│          GOSoundPort → GOSoundPortaudioPort, GOSoundRtPort, │
+│                        GOSoundJackPort                      │
+│   MIDI:  GOMidiSystem, MIDI ports, VST Orgue bridge server  │
+├─────────────────────────────────────────────────────────────┤
+│ Core: shared library GrandOrgueCore (src/core/)             │
+│   files, settings, threading, memory pool, WAV/WavPack      │
+├─────────────────────────────────────────────────────────────┤
+│ Libraries: PortAudio, RtAudio, RtMidi (src/portaudio/,      │
+│   src/rt/), bridge protocol (vst-orgue/protocol/)           │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ### Audio Processing Pipeline
 
-The real-time audio flow:
+A key press reaches the sound engine in the main thread:
 
 ```
-MIDI/GUI Input
+MIDI (RtMidi or VST Orgue) / GUI input
     ↓
-GOOrganController → GOEventDistributor
+GOMidiSystem → GOGuiOrgan → GOOrganController (GOEventDistributor)
     ↓
 GOManual/GOStop → GOSoundingPipe (model objects)
     ↓
-GOSoundEngine (master orchestrator)
-    ├→ GOSoundScheduler (lock-free task dispatch)
-    │   ├→ GOSoundTremulantTask
-    │   ├→ GOSoundWindchestTask (per windchest DSP)
-    │   ├→ GOSoundGroupTask
-    │   ├→ GOSoundOutputTask
-    │   └→ GOSoundReleaseTask
-    │
-    ├→ GOSoundSamplerPool (manages active samplers)
-    │   └→ GOSoundSampler (per-voice state)
-    │       └→ GOSoundStream (decoding, resampling)
-    │
-    └→ GOSound (facade, thread coordination)
-        └→ GOSoundPort (abstract backend interface)
-            ├→ GOSoundPortaudioPort
-            ├→ GOSoundRtPort
-            └→ GOSoundJackPort
-                ↓
-            Audio Hardware
+GOSoundSamplerPlayer: adds a GOSoundSampler (from GOSoundSamplerPool)
+to a GOSoundWindchestGroupTask
+```
+
+The audio callback pulls the output through the tasks. Worker threads compute
+them in advance:
+
+```
+GOSoundPort (PortAudio, RtAudio or JACK callback)
+    ↓
+GOSoundSystem (GOSoundCallbackConnector) → GOSoundOrganEngine
+    ↓
+GOSoundOutputTask
+    └→ GOSoundGroupTask (per audio group)
+        └→ GOSoundWindchestGroupTask (windchest × audio group)
+            ├→ GOSoundWindchestTask (volume) → GOSoundTremulantTask
+            └→ GOSoundSampler → GOSoundStream (decoding, resampling)
 ```
 
 ### Key Abstractions
@@ -145,26 +157,29 @@ GOSoundEngine (master orchestrator)
 - `GOSoundBuffer`: Read-only wrapper (non-owning, interleaved float data)
 - `GOSoundBufferMutable`: Mutable buffer interface
 - `GOSoundBufferManaged`: RAII-based owned buffer with automatic cleanup
+- `GOSoundBufferPlanar`, `GOSoundBufferPlanarMutable`,
+  `GOSoundBufferPlanarManaged`: the same with a separate block per channel
 
 **Audio Callback Signature:**
 ```cpp
-bool AudioCallback(GOSoundBufferMutable &outputBuffer)
+bool AudioCallback(GOSoundBufferPlanarMutable &outputBuffer)
 ```
-This pattern flows through: `GOSoundPort` → `GOSound` → `GOSoundEngine`
+This pattern flows through: `GOSoundPort` → `GOSoundCallbackConnector` →
+`GOSoundOrganEngine::ProcessAudioCallback`
 
 **Provider Pattern:**
 - `GOSoundProvider`: Abstract base for audio sources
 - `GOSoundProviderWave`: Loads wave files (attack/release segments)
 
 **Task-Based Scheduling:**
-- `GOSoundScheduler`: Lock-free multi-threaded task dispatch
-- Task priorities: `TREMULANT(10) < WINDCHEST(20) < AUDIOGROUP(50) < AUDIOOUTPUT(100) < RELEASE(160) < TOUCH(700)`
-- Thread pool: `GOSoundThread` instances execute tasks from scheduler queue
+- `GOScheduler` (`src/grandorgue/scheduler/`): Multi-threaded task dispatch; taking the next task is lock-free
+- Task priorities: `TREMULANT(10) < WINDCHEST(20) < WINDCHESTMIX(30) < AUDIOGROUP(50) < AUDIOOUTPUT(100) < AUDIORECORDER(150) < RELEASE(160) < TOUCH(700)`
+- Thread pool: `GOSchedulerThread` instances execute tasks from the scheduler
 
 ### Organ Model Architecture
 
 **GOOrganModel**: Central organ structure
-- Contains all organ components (manuals, stops, couplers, tremulants, enclosures)
+- Contains all organ components (manuals with their stops and couplers, switches, tremulants, enclosures)
 - Manages windchests (1-indexed, each groups related pipes)
 - Stores ranks and pipes, handles combination system
 
@@ -183,20 +198,21 @@ This pattern flows through: `GOSoundPort` → `GOSound` → `GOSoundEngine`
 
 - **Main thread**: UI updates, configuration changes
 - **Audio thread**: Real-time callback from audio backend (high priority)
-- **Worker threads**: `GOSoundThread` pool for parallel DSP processing
-- **Lock-free scheduler**: Minimizes latency in audio path
+- **Worker threads**: `GOSchedulerThread` pool for parallel DSP processing
+- **MIDI threads** (RtMidi, `GOBridgeServer`): receive messages; they are handled in the main thread
 
 ### Configuration & Caching
 
 - **ODF files**: Organ Definition Format (organ structure)
 - **CMB files**: Combination files (user settings/state)
-- **Cache files**: Precomputed pipe audio (WavPack compressed)
+- **Cache files**: Precomputed pipe audio (optionally zlib-compressed)
 - `GOCache`, `GOCacheWriter`: Handle serialization
 
 ### MIDI Integration
 
-- `GOMidi`: Central MIDI interface
-- `GOMidiListener`: Event listener interface
+- `GOMidiSystem`: Central MIDI interface
+- `GOMidiBridgeInPort`: MIDI input device "VST Orgue", fed by the plugin
+- `GOMidiListener`: Registers a receiver of MIDI events, which implements `GOMidiCallback`
 - `GOMidiRecorder`/`GOMidiPlayer`: Record/playback functionality
 - Events dispatched via `GOEventDistributor`
 
@@ -210,11 +226,12 @@ This pattern flows through: `GOSoundPort` → `GOSound` → `GOSoundEngine`
   - `control/`: Organ control elements (buttons, sliders, etc.)
   - `gui/`: wxWidgets UI panels (includes `document-base/`: document base classes)
   - `help/`: Help system
-  - `loader/`: ODF parsing
+  - `loader/`: Loading an organ: ODF and CMB files, samples, sample cache
   - `midi/`: MIDI handling
   - `model/`: Organ model (pipes, stops, windchests)
   - `modification/`: Organ modification tracking
-  - `resource/`: Bundled resources
+  - `resource/`: The macOS `Info.plist` template
+  - `scheduler/`: Generic parallel task scheduler
   - `sound/`: Audio engine and sound processing
     - `dsp-kernels/`: Stateless computational cores (interpolation, filter
       math). Depend on nothing in the composition/framework stack above
@@ -244,7 +261,8 @@ This pattern flows through: `GOSoundPort` → `GOSound` → `GOSoundEngine`
     framework ties goes in `dsp-kernels/`; a chainable stateful unit goes
     in `effects/`; anything reading the organ model or a scheduler task goes
     in `mappers/`.
-  - `updater/`: ODF/CMB version updater
+  - `updater/`: Check for a new GrandOrgue version on GitHub
+  - `temperaments/`: Built-in and user temperaments
   - `yaml/`: YAML serialization utilities
 
 - `src/core/`: Core utilities (file I/O, memory management, abstractions)
@@ -259,6 +277,15 @@ This pattern flows through: `GOSoundPort` → `GOSound` → `GOSoundEngine`
   - `common/`: Test infrastructure (`GOTest`, `GOTestCollection`)
   - `testing/`: Actual test implementations
 
+- `vst-orgue/`: VST Orgue, a VST3 plugin that plays GrandOrgue from a VST3 host
+  - `protocol/`: Bridge protocol library, shared by the plugin and GrandOrgue
+  - `plugin/`: The plugin
+  - GrandOrgue's side is in `src/grandorgue/midi/bridge/` and in
+    `GOMidiBridge*` of `src/grandorgue/midi/ports/`
+
+  Licence rule: `vst-orgue/` is under the MIT licence. Never copy GrandOrgue
+  (GPL) code into it.
+
 - `perftests/`: Performance test data (WAV files for benchmarking)
 
 - `src/tools/`: Command-line tools (GrandOrgueTool, GrandOrguePerfTest)
@@ -268,7 +295,8 @@ This pattern flows through: `GOSoundPort` → `GOSound` → `GOSoundEngine`
 ### Build Configuration Options
 
 Key CMake options (see `CMakeLists.txt` for full list):
-- `RTAUDIO_USE_JACK`: Enable JACK support (default: ON on Linux)
+- `RTAUDIO_USE_JACK`: Enable JACK support in RtAudio and PortAudio (default: ON)
+- `GO_USE_JACK`: Enable the native JACK output (default: ON)
 - `RTAUDIO_USE_ALSA`: Enable ALSA support (Linux, default: ON)
 - `RTAUDIO_USE_ASIO`: Enable ASIO support (Windows, default: ON)
 - `GO_BUILD_TESTING`: Enable test suite (default: OFF, set to ON for testing)
@@ -404,7 +432,7 @@ Key CMake options (see `CMakeLists.txt` for full list):
 
 ### Naming: Types and Functions
 
-- **Classes/structs**: `PascalCase` (e.g., `GOSoundEngine`, `GOSoundBuffer`)
+- **Classes/structs**: `PascalCase` (e.g., `GOSoundOrganEngine`, `GOSoundBuffer`)
 - **Enum values**: `UPPER_CASE` with a prefix showing which enum the value belongs to (e.g.,
   `SETTING_GAIN`, `SETTING_TONE_BALANCE` of `enum ChangedSettingSelector`). The values of an
   `enum class` have no prefix, because they are always used together with the name of the enum
@@ -500,9 +528,30 @@ Key CMake options (see `CMakeLists.txt` for full list):
 - Short-lived scratch buffers in the real-time path are placed on the stack
   with variable-length arrays, usually via `GO_DECLARE_LOCAL_SOUND_BUFFER` /
   `GO_DECLARE_LOCAL_SOUND_BUFFER_PLANAR`; their sizes are bounded by
-  `MAX_FRAME_SIZE`. This is an accepted idiom here and is preferred over heap
+  `MAX_N_FRAMES_PER_BUFFER`. This is an accepted idiom here and is preferred over heap
   allocation in the audio callback
 - Add documentation for all new classes, functions, and methods in header files
+
+### Keeping Documentation Up to Date
+
+When a change makes a descriptive document out of date, update the document in
+the same commit. Before finishing a change, check the documents it concerns:
+
+| Change | Documents |
+|---|---|
+| Modules, key classes, threads, build targets, interfaces, file formats, dependencies, submodules | `docs/ARCHITECTURE.md`, the architecture part of this file |
+| Bridge protocol, connection handling, `GOMidiBridge*`, `src/grandorgue/midi/bridge/` | `docs/VST-BRIDGE.md`, `vst-orgue/protocol/README.md` |
+| Plugin parameters, window, installation or behaviour | `vst-orgue/README.md`, `vst-orgue/plugin/README.md` |
+| Directories, building or tests of VST Orgue | `docs/VST-ORGUE-DEVENV.md`, the READMEs of `vst-orgue/` |
+| Build scripts, CMake options, required tools, package names | `BUILD.md`, `INSTALL.md`, the build part of this file |
+| Test framework or running the tests | `src/tests/README.md` |
+
+- Check names, paths and values against the code; do not write them from memory
+- Describe the current state, not its history; changes visible to users go to
+  the changelogs (`CHANGELOG.md`, `vst-orgue/*/CHANGELOG.md`)
+- Keep each fact in one document and link to it from the others
+- A change that affects nothing the documents describe, such as an internal
+  bug fix, needs no documentation change
 
 ### Commit Messages and Pull Requests
 
@@ -539,12 +588,12 @@ Always use buffer wrapper classes (`GOSoundBuffer`, `GOSoundBufferMutable`, `GOS
 ### Callback Chain
 When implementing audio callbacks, follow the signature:
 ```cpp
-bool AudioCallback(GOSoundBufferMutable &outputBuffer)
+bool AudioCallback(GOSoundBufferPlanarMutable &outputBuffer)
 ```
 Return `true` to continue, `false` to stop audio.
 
 ### Task-Based Processing
-For multi-threaded audio processing, create tasks that inherit from appropriate base classes and register with `GOSoundScheduler`. Tasks execute on worker threads from the thread pool.
+For multi-threaded audio processing, create tasks that inherit from appropriate base classes and register with `GOScheduler`. Tasks execute on worker threads from the thread pool.
 
 ### Replacing Methods
 When eliminating redundant methods, prefer using existing object methods rather than custom helpers:
@@ -555,13 +604,14 @@ When eliminating redundant methods, prefer using existing object methods rather 
 
 ### Adding a New Audio Backend
 1. Create new class inheriting from `GOSoundPort`
-2. Implement `AudioCallback()` method
+2. Implement `Open()`, `StartStream()` and `Close()`, and call the shared
+   `AudioCallback()` from the backend's callback
 3. Handle latency reporting
-4. Integrate with `GOSound` for lifecycle management
+4. Add it to `GOSoundPortFactory`; `GOSoundSystem` manages the lifecycle
 5. Add CMake option to enable/disable backend
 
 ### Modifying Audio Processing
-1. Locate relevant task class in `GOSoundScheduler`
+1. Locate the relevant task class in `src/grandorgue/sound/tasks/`
 2. Modify task's `Run()` method for DSP changes
 3. Ensure thread-safety (tasks run in parallel)
 4. Add assertions for buffer size validation
@@ -576,9 +626,9 @@ When eliminating redundant methods, prefer using existing object methods rather 
 
 ## Repository Information
 
-- **License**: GPL-2.0-or-later
+- **License**: GPL-2.0-or-later (`vst-orgue/`: MIT)
 - **Main branch**: `master`
 - **C++ Standard**: C++20
-- **Build system**: CMake 3.13+
+- **Build system**: CMake 3.21+ (3.25+ for the VST Orgue plugin)
 - **GUI Framework**: wxWidgets
 - **Primary platforms**: Linux, Windows, macOS

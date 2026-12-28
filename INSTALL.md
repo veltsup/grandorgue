@@ -1,4 +1,5 @@
 # Installation of GrandOrgue
+
 This document describes installing GrandOrgue from already built installation files. If you want to build these files from sources see [BUILD.md](BUILD.md).
 
 Generally, for installing GrandOrgue or upgrading from a previous version you have to do two steps:
@@ -99,7 +100,7 @@ The GrandOrgue appimage is built for x86_64 architecture without jack support to
 This method requires that all dependencies have already been installed. Usually this way is used for trying a new GrandOrgue version when an old one has already been installed.
 
 1. Download the file ``grandorgue-<version>.linux.<arch>.tar.gz`` where `<arch>` is
-    - `amd64` for intel 64-bit OS
+    - `x86_64` for intel 64-bit OS
     - `armhf` for arm 32-bit OS
     - `aarch64` for arm 64-bit OS
 2. Unpack this archive to some directory
@@ -117,7 +118,7 @@ This method requires that all dependencies have already been installed. Usually 
 3. Run ``GrandOrgue.exe`` from the `bin` subdirectory
 
 ## Installation on macOS
-1. Download the file grandorgue-<version>.os.macOS.x86_64.dmg (Intel) or grandorgue-<version>.os.macOS.arm64.dmg (Apple silicon)
+1. Download the file grandorgue-<version>.macOS.x86_64.dmg (Intel) or grandorgue-<version>.macOS.arm64.dmg (Apple silicon)
 2. Double-click the downloaded *.dmg file.
 3. Drag and drop the GrandOrgue app to the Applications Folder.
 4. GrandOrgue is an app from an unidentified developer. Control-click the GrandOrgue app icon in the Applications Folder, then choose Open from the shortcut menu.

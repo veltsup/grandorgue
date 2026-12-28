@@ -1,4 +1,5 @@
 # Building GrandOrgue from sources
+
 ## Obtaining the source code
 ### With git
 The simplest way of getting the source code is to use `git`.
@@ -26,6 +27,8 @@ You can download the source code archive from GitHub
     2. `RtMidi`: Download [the source archive](https://github.com/thestk/rtmidi/archive/refs/heads/master.zip) and extract the contents of the ``rtmidi-master`` subdirectory from the archive to the ``submodules/RtMidi`` subdirectory of GrandOrgue source tree.
     3. `PortAudio`: Download [the source archive](https://github.com/PortAudio/portaudio/archive/refs/heads/master.zip) and extract the contents of the ``portaudio-master`` subdirectory from the archive to the ``submodules/PortAudio`` subdirectory of GrandOrgue source tree.
     4. `ZitaConvolver`: Download [the source archive](https://salsa.debian.org/multimedia-team/zita-convolver/-/archive/master/zita-convolver-master.zip) and extract the contents of the ``zita-convolver-master`` subdirectory from the archive to the ``submodules/ZitaConvolver`` subdirectory of GrandOrgue source tree.
+    5. `CppTrace`: Download [the source archive](https://github.com/jeremy-rifkin/cpptrace/archive/refs/heads/main.zip) and extract the contents of the ``cpptrace-main`` subdirectory from the archive to the ``submodules/CppTrace`` subdirectory of GrandOrgue source tree.
+    6. `LibDwarfLite` (not needed for Windows): Download [the source archive](https://github.com/jeremy-rifkin/libdwarf-lite/archive/refs/heads/main.zip) and extract the contents of the ``libdwarf-lite-main`` subdirectory from the archive to the ``submodules/LibDwarfLite`` subdirectory of GrandOrgue source tree.
 
 ## Building for Linux on Linux
 1. Make sure that GrandOrgue source tree has been extracted to some subdirectory ``<GO source tree>``
@@ -102,7 +105,7 @@ The first build for each system also makes the image with the build tools, which
 
 The packages have no debug symbols, which are needed only for examining crashes. Add `--debug-symbols` to include them; for Windows this makes the build several times longer.
 
-The other ways of building described in this document leave the VST Orgue plugin out, unless `-DGO_BUILD_VST_ORGUE=ON` is given to cmake. The plugin needs CMake 3.25 or later. GrandOrgue without it needs CMake 3.21 or later.
+The other ways of building described in this document leave the VST Orgue plugin out, unless `-DGO_BUILD_VST_ORGUE=ON` is given to cmake. The plugin needs CMake 3.25 or later. GrandOrgue without it needs CMake 3.21 or later. See also [VST-ORGUE-DEVENV.md](docs/VST-ORGUE-DEVENV.md).
 
 ## Building for old processors
 

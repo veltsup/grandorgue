@@ -90,7 +90,7 @@ You can download the source code archive from GitHub
 
 ## Building in a container
 
-GrandOrgue can be built for Linux and for Windows without installing the build tools: only git and podman or docker are needed. From the root of the source tree run
+GrandOrgue can be built for Linux and for Windows without installing the build tools: only git and podman or docker are needed. The packages include the VST Orgue plugin. From the root of the source tree run
 
 ```
 git submodule update --init --recursive
@@ -101,6 +101,8 @@ build-scripts/for-container/build.sh windows
 The first build for each system also makes the image with the build tools, which takes a while. The script runs `build-on-linux.sh` of `for-linux` or `for-win64` in the container, so the packages appear in `build/linux` or `build/win64`.
 
 The packages have no debug symbols, which are needed only for examining crashes. Add `--debug-symbols` to include them; for Windows this makes the build several times longer.
+
+The other ways of building described in this document leave the VST Orgue plugin out, unless `-DGO_BUILD_VST_ORGUE=ON` is given to cmake. The plugin needs CMake 3.25 or later. GrandOrgue without it needs CMake 3.21 or later.
 
 ## Building for old processors
 

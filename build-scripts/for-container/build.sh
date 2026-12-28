@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Builds the packages of GrandOrgue in a container.
+# Builds the packages of GrandOrgue, with the VST Orgue plugin, in a container.
 # The host needs only podman or docker. It runs the same build-on-linux.sh
 # scripts as a build without a container.
 #
@@ -67,7 +67,7 @@ fi
 # The build runs as root, because wine requires it. With rootful docker its
 # files would stay owned by root, so they are given to the owner of the sources.
 $CONTAINER_TOOL run --rm -v "$SRC_DIR":/src -w /src \
-	-e GO_CMAKE_EXTRA_PRMS="-DGO_SPLIT_DEBUG_SYMBOLS=$SPLIT_DEBUG_SYMBOLS" \
+	-e GO_CMAKE_EXTRA_PRMS="-DGO_BUILD_VST_ORGUE=ON -DGO_SPLIT_DEBUG_SYMBOLS=$SPLIT_DEBUG_SYMBOLS" \
 	$IMAGE bash -c '
 		"$0" "" "$1" "" "" ON
 		RESULT=$?

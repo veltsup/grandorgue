@@ -1,3 +1,4 @@
+- Added the VST Orgue plugin and MIDI input device for playing GrandOrgue from a VST3 host, such as a DAW or a notation program, without a virtual MIDI cable
 - Added building the Linux and Windows packages in a container, without installing the build tools
 - Added the "Tremulants" tab to the Organ Settings dialog for changing the parameters of the built-in tremulants on the fly https://github.com/GrandOrgue/grandorgue/issues/709
 - Added automatic connection of configured MIDI devices that appear after GrandOrgue startup

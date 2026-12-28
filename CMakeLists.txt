@@ -349,6 +349,12 @@ endif()
 
 # The VST Orgue bridge protocol, shared with the plugin
 add_subdirectory(vst-orgue/protocol)
+# The VST Orgue plugin; needs CMake 3.25 and the
+# vst-orgue/plugin/external/vst3sdk submodule
+option(GO_BUILD_VST_ORGUE "Build the VST Orgue plugin" OFF)
+if(GO_BUILD_VST_ORGUE)
+  add_subdirectory(vst-orgue/plugin)
+endif()
 add_subdirectory(src/build)
 add_subdirectory(src/images)
 add_subdirectory(src/core)

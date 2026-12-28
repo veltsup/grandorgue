@@ -18,3 +18,6 @@
 [submodule "submodules/LibDwarfLite"]
 	path = submodules/LibDwarfLite
 	url = https://github.com/jeremy-rifkin/libdwarf-lite.git
+[submodule "vst-orgue/plugin/external/vst3sdk"]
+	path = vst-orgue/plugin/external/vst3sdk
+	url = https://github.com/steinbergmedia/vst3sdk.git

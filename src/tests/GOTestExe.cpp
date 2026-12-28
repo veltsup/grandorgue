@@ -32,6 +32,8 @@
 #include "testing/midi/GOTestMidiPlayerContent.h"
 #include "testing/midi/GOTestMidiSendProxy.h"
 #include "testing/midi/GOTestMidiSystem.h"
+#include "testing/midi/bridge/GOTestBridgeConnection.h"
+#include "testing/midi/bridge/GOTestBridgeServer.h"
 #include "testing/model/GOTestDrawStop.h"
 #include "testing/model/GOTestEnclosure.h"
 #include "testing/model/GOTestOrganModel.h"
@@ -281,6 +283,8 @@ int main(int argc, char *argv[]) {
   GOTestScheduler testScheduler;
   GOTestNameMap goTestNameMap;
   GOTestMidiSendProxy testMidiSendProxy;
+  GOTestBridgeConnection testBridgeConnection;
+  GOTestBridgeServer testBridgeServer;
   GOTestMidiEvent testMidiEvent;
   GOTestMidiPlayerContent testMidiPlayerContent;
   GOTestMidiSystem testMidiSystem;

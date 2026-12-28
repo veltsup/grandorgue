@@ -38,7 +38,8 @@ public:
     wxString nextComp();
   };
 
-  bool IsToUsePortName() const { return GetPortNames().size() > 1; }
+  /** Whether device and settings names start with the port name. */
+  virtual bool IsToUsePortName() const { return GetPortNames().size() > 1; }
 
   virtual const std::vector<wxString> &GetPortNames() const = 0;
   virtual const std::vector<wxString> &GetPortApiNames(

@@ -7,6 +7,7 @@
 
 #include "GOMidiPortFactory.h"
 
+#include "GOMidiBridgePortFactory.h"
 #include "GOMidiRtPortFactory.h"
 
 static bool hasPortsPopulated = false;
@@ -15,6 +16,7 @@ static std::vector<wxString> portNames;
 const std::vector<wxString> &GOMidiPortFactory::GetPortNames() const {
   if (!hasPortsPopulated) {
     portNames.push_back(GOMidiRtPortFactory::PORT_NAME);
+    portNames.push_back(GOMidiBridgePortFactory::PORT_NAME);
     hasPortsPopulated = true;
   }
   return portNames;
@@ -24,6 +26,8 @@ const std::vector<wxString> &GOMidiPortFactory::GetPortApiNames(
   const wxString &portName) const {
   if (portName == GOMidiRtPortFactory::PORT_NAME)
     return GOMidiRtPortFactory::getApis();
+  else if (portName == GOMidiBridgePortFactory::PORT_NAME)
+    return GOMidiBridgePortFactory::getApis();
   else // old-style name
     return c_NoApis;
 }
@@ -39,6 +43,8 @@ void GOMidiPortFactory::addMissingInDevices(
   if (portsConfig.IsEnabled(GOMidiRtPortFactory::PORT_NAME))
     GOMidiRtPortFactory::getInstance()->addMissingInDevices(
       midi, portsConfig, ports);
+  if (portsConfig.IsEnabled(GOMidiBridgePortFactory::PORT_NAME))
+    GOMidiBridgePortFactory::addMissingInDevices(midi, portsConfig, ports);
 }
 
 void GOMidiPortFactory::addMissingOutDevices(

@@ -347,6 +347,8 @@ if(GO_BUILD_ASAN)
   message(STATUS "============================================================================")
 endif()
 
+# The VST Orgue bridge protocol, shared with the plugin
+add_subdirectory(vst-orgue/protocol)
 add_subdirectory(src/build)
 add_subdirectory(src/images)
 add_subdirectory(src/core)

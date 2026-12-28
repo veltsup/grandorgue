@@ -29,6 +29,12 @@ private:
   void TestFailedOpen();
 
   /**
+   * Checks that the VST Orgue device, which is active even without a plugin,
+   * does not hide that no MIDI keyboard was found
+   */
+  void TestHasActiveDevice();
+
+  /**
    * Disables the real MIDI ports and appends the input and output device
    * configs used by the tests
    *

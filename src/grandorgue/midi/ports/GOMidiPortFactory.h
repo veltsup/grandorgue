@@ -22,6 +22,12 @@ public:
   virtual const std::vector<wxString> &GetPortApiNames(
     const wxString &portName) const;
 
+  /**
+   * MIDI device names never contain the port name: the saved MIDI settings
+   * of existing users name RtMidi devices without it.
+   */
+  bool IsToUsePortName() const override { return false; }
+
   static GOMidiPortFactory &getInstance();
   static void addMissingInDevices(
     GOMidiSystem *midi,

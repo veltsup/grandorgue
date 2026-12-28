@@ -6,6 +6,8 @@ set(go_tests
     gui/GOTestGUILayoutEngine.cpp
     gui/GOTestOrganSettingsTremulantsTab.cpp
     loader/GOTestOrganReader.cpp
+    midi/bridge/GOTestBridgeConnection.cpp
+    midi/bridge/GOTestBridgeServer.cpp
     midi/GOTestMidiEvent.cpp
     midi/GOTestMidiPlayerContent.cpp
     midi/GOTestMidiSendProxy.cpp

@@ -264,6 +264,9 @@ public:
 
   const GOPortsConfig &GetMidiPortsConfig() const { return m_MidiPortsConfig; }
 
+  /** "-<name>" for an instance started with --instance, otherwise empty */
+  const wxString &GetInstanceName() const { return m_InstanceName; }
+
   void SetMidiPortsConfig(const GOPortsConfig &portsConfig) {
     m_MidiPortsConfig = portsConfig;
   }

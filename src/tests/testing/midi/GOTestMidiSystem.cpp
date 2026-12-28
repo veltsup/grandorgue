@@ -14,6 +14,7 @@
 #include <wx/timer.h>
 
 #include "midi/GOMidiSystem.h"
+#include "midi/ports/GOMidiBridgePortFactory.h"
 #include "midi/ports/GOMidiInPort.h"
 #include "midi/ports/GOMidiOutPort.h"
 
@@ -48,9 +49,11 @@ protected:
 
 public:
   TestMidiPort(
-    GOMidiSystem &midi, const wxString &name, bool isAvailable = true)
-    : Base(&midi, PORT_NAME, API_NAME, name, name),
-      m_IsAvailable(isAvailable) {}
+    GOMidiSystem &midi,
+    const wxString &name,
+    bool isAvailable = true,
+    const wxString &portName = PORT_NAME)
+    : Base(&midi, portName, API_NAME, name, name), m_IsAvailable(isAvailable) {}
 
   bool BeginOpen() {
     this->m_IsActive = m_IsAvailable;
@@ -86,6 +89,7 @@ GOMidiDeviceConfig *GOTestMidiSystem::configureTestDevices(GOConfig &config) {
   GOPortsConfig ports;
 
   ports.SetConfigEnabled("Rt", false);
+  ports.SetConfigEnabled(GOMidiBridgePortFactory::PORT_NAME, false);
   config.SetMidiPortsConfig(ports);
 
   GOMidiDeviceConfig *pInput = config.m_MidiIn.Append(
@@ -185,6 +189,24 @@ void GOTestMidiSystem::TestFailedOpen() {
     midi, false, "Discovery must stop after successful retries");
 }
 
+void GOTestMidiSystem::TestHasActiveDevice() {
+  GOConfig config(GetName(), "");
+  GOMidiSystem midi(config);
+  TestMidiInput *pBridge = new TestMidiInput(
+    midi, INPUT_28, true, GOMidiBridgePortFactory::PORT_NAME);
+  TestMidiInput *pKeyboard = new TestMidiInput(midi, INPUT_32);
+
+  midi.m_midi_in_devices.push_back(pBridge);
+  midi.m_midi_in_devices.push_back(pKeyboard);
+  pBridge->Open(1, 0);
+  GOAssert(pBridge->IsActive(), "The simulated bridge port must be active");
+  GOAssert(
+    !midi.HasActiveDevice(),
+    "The VST Orgue device alone must not count as an active device");
+  pKeyboard->Open(2, 0);
+  GOAssert(midi.HasActiveDevice(), "An active keyboard must count");
+}
+
 void GOTestMidiSystem::run() {
   wxAppConsole app;
   std::unique_ptr<wxEventLoopBase> oLoop(app.GetTraits()->CreateEventLoop());
@@ -192,4 +214,5 @@ void GOTestMidiSystem::run() {
 
   GO_RUN_TEST(TestLateDiscovery())
   GO_RUN_TEST(TestFailedOpen())
+  GO_RUN_TEST(TestHasActiveDevice())
 }

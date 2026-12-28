@@ -17,6 +17,7 @@
 #include "config/GOConfig.h"
 #include "config/GOMidiDeviceConfig.h"
 #include "midi/events/GOMidiWxEvent.h"
+#include "ports/GOMidiBridgePortFactory.h"
 #include "ports/GOMidiInPort.h"
 #include "ports/GOMidiOutPort.h"
 #include "ports/GOMidiPortFactory.h"
@@ -172,11 +173,10 @@ bool GOMidiSystem::OpenPort(
 }
 
 bool GOMidiSystem::HasActiveDevice() {
-  for (unsigned i = 0; i < m_midi_in_devices.size(); i++)
-    if (m_midi_in_devices[i]->IsActive())
-      return true;
-
-  return false;
+  return std::ranges::any_of(m_midi_in_devices, [](const GOMidiPort *pPort) {
+    return pPort->IsActive()
+      && pPort->GetPortName() != GOMidiBridgePortFactory::PORT_NAME;
+  });
 }
 
 void GOMidiSystem::Recv(const GOMidiEvent &e) {

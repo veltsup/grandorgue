@@ -143,6 +143,10 @@ public:
   const ptr_vector<GOMidiPort> &GetOutDevices() const {
     return m_midi_out_devices;
   }
+  /**
+   * Whether any MIDI input device is active. The VST Orgue device does not
+   * count: it is active even when nothing is connected to it.
+   */
   bool HasActiveDevice();
   int GetTranspose();
   void SetTranspose(int transpose);
@@ -150,6 +154,7 @@ public:
   void Unregister(GOMidiListener *listener);
 
   GOMidiMap &GetMidiMap() { return m_MidiMap; }
+  const GOConfig &GetConfig() const { return m_config; }
 
   DECLARE_EVENT_TABLE()
 };

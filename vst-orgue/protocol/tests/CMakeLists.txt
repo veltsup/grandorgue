@@ -14,3 +14,8 @@ function(gobridge_add_test name)
 endfunction()
 
 gobridge_add_test(GOBridgeTestFrameCodec)
+
+if(NOT WIN32)
+  find_package(Threads REQUIRED)
+  gobridge_add_test(GOBridgeTestTransport Threads::Threads)
+endif()

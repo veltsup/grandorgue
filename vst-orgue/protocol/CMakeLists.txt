@@ -13,6 +13,7 @@ string(STRIP "${GOBRIDGE_VERSION}" GOBRIDGE_VERSION)
 project(GOBridgeProtocol VERSION ${GOBRIDGE_VERSION} LANGUAGES CXX)
 
 option(GOBRIDGE_BUILD_TESTS "Build the bridge protocol tests" ${PROJECT_IS_TOP_LEVEL})
+option(GOBRIDGE_BUILD_TOOLS "Build GOBridgeTestClient" ${PROJECT_IS_TOP_LEVEL})
 # The parsers read data from other processes: run the tests with this on
 # to catch out of bounds reads, which a passing test does not show
 option(GOBRIDGE_SANITIZE
@@ -30,6 +31,8 @@ endif()
 add_library(GOBridgeProtocol STATIC
   src/GOBridgeProtocol.cpp
   src/GOBridgeFrameCodec.cpp
+  src/GOBridgeEndpoint.cpp
+  $<IF:$<PLATFORM_ID:Windows>,src/GOBridgeTransportWin.cpp,src/GOBridgeTransportPosix.cpp>
 )
 add_library(GOBridge::Protocol ALIAS GOBridgeProtocol)
 target_include_directories(GOBridgeProtocol PUBLIC
@@ -39,6 +42,15 @@ target_compile_features(GOBridgeProtocol PUBLIC cxx_std_20)
 set_target_properties(GOBridgeProtocol PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(GOBridgeProtocol PRIVATE -Wall -Wextra)
+endif()
+
+if(WIN32)
+  target_link_libraries(GOBridgeProtocol PRIVATE advapi32)
+endif()
+
+if(GOBRIDGE_BUILD_TOOLS)
+  add_executable(GOBridgeTestClient tools/GOBridgeTestClient.cpp)
+  target_link_libraries(GOBridgeTestClient PRIVATE GOBridge::Protocol)
 endif()
 
 if(GOBRIDGE_BUILD_TESTS)

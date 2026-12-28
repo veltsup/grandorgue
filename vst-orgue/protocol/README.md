@@ -7,6 +7,14 @@ and the operating system API.
 - `include/gobridge/GOBridgeProtocol.h`: constants, frame types and the check
   of allowed MIDI messages
 - `include/gobridge/GOBridgeFrameCodec.h`: frame encoding and stream decoding
+- `include/gobridge/GOBridgeTransport.h`: local connections, a Unix domain
+  socket on POSIX systems and a named pipe on Windows, limited to the
+  current user
+- `include/gobridge/GOBridgeEndpoint.h`: the default endpoint name for a user
+  and a GrandOrgue instance
+- `tools/GOBridgeTestClient.cpp`: a command-line client that plays notes on
+  GrandOrgue without a plugin host, for example
+  `GOBridgeTestClient --channel 2 60-72 cc:102=64`
 
 The frame format and the design are described in
 [docs/VST-BRIDGE.md](../../docs/VST-BRIDGE.md).

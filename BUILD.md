@@ -88,6 +88,20 @@ You can download the source code archive from GitHub
 
         The built packages will appear in the build/linux subdirectory of current directory, the executables - in build/linux/bin
 
+## Building in a container
+
+GrandOrgue can be built for Linux and for Windows without installing the build tools: only git and podman or docker are needed. From the root of the source tree run
+
+```
+git submodule update --init --recursive
+build-scripts/for-container/build.sh linux
+build-scripts/for-container/build.sh windows
+```
+
+The first build for each system also makes the image with the build tools, which takes a while. The script runs `build-on-linux.sh` of `for-linux` or `for-win64` in the container, so the packages appear in `build/linux` or `build/win64`.
+
+The packages have no debug symbols, which are needed only for examining crashes. Add `--debug-symbols` to include them; for Windows this makes the build several times longer.
+
 ## Building for old processors
 
 The ready-made packages and the default build require:

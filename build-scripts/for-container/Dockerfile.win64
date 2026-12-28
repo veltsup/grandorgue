@@ -1,0 +1,65 @@
+# Cross-build environment for the 64-bit Windows version of GrandOrgue.
+#
+# This is the container counterpart of the "win64" job of the GitHub build
+# workflow: the same Ubuntu release, prepared with the same
+# for-win64/prepare-debian-based.sh. The result is a portable ZIP and an NSIS
+# installer that run natively on Windows, where MIDI (WinMM) and audio
+# (WASAPI, ASIO) devices are available - unlike inside WSL.
+#
+# Ubuntu 26.10 is required: it ships the GCC 16 UCRT mingw-w64 toolchain that
+# matches the GCC 16 libstdc++ runtime downloaded from MSYS2 (see
+# for-win64/prepare-debian-based-mingw.sh).
+#
+# Usage, from the repository root:
+#
+#   git submodule update --init --recursive
+#
+#   podman build -t grandorgue-build-win64 \
+#     -f build-scripts/for-container/Dockerfile.win64 build-scripts
+#
+#   podman run --rm -v "$PWD":/src grandorgue-build-win64 \
+#     build-scripts/for-win64/build-on-linux.sh
+#
+# The packages are written to build/win64/ (GrandOrgue-*-windows.zip and the
+# setup .exe). Without arguments the script makes a Debug build (-Og); for an
+# optimised Release build pass the release flag as the fifth argument:
+# build-on-linux.sh "" "" "" "" ON. The build context is build-scripts/, not the repository root,
+# so the submodules and old build trees are not sent to the image builder.
+#
+# Unlike the Linux image, run this one as root in the container, as CI does:
+# wine (used for the .pdb files) refuses to create its prefix in a directory
+# that the running user does not own, and /tmp belongs to root. Rootless
+# podman maps root in the container to the host user, so the files in build/
+# still end up owned by that user. With rootful docker they are owned by root.
+#
+# The image build downloads, besides the Ubuntu packages, the MSYS2 ucrt64
+# libraries (wxWidgets, FFTW, JACK, WavPack, yaml-cpp, curl), the Steinberg
+# ASIO SDK, an MSVC toolset and cv2pdb (both run under wine to produce the
+# .pdb debug symbols).
+
+ARG BASE_IMAGE=docker.io/library/ubuntu:26.10
+FROM ${BASE_IMAGE}
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+# prepare-debian-based.sh calls sudo and downloads files with wget
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    git \
+    sudo \
+    wget \
+  && rm -rf /var/lib/apt/lists/*
+
+# for-win64 calls scripts in for-linux and in the parent directory through
+# relative paths
+COPY apt-get-retry.sh wx-version.bash /opt/grandorgue-prepare/
+COPY for-linux/ /opt/grandorgue-prepare/for-linux/
+COPY for-win64/ /opt/grandorgue-prepare/for-win64/
+
+# The script downloads into ./deb, so run it in a throw-away directory
+WORKDIR /tmp/grandorgue-prepare
+RUN /opt/grandorgue-prepare/for-win64/prepare-debian-based.sh \
+  && rm -rf /tmp/grandorgue-prepare /var/lib/apt/lists/*
+
+WORKDIR /src

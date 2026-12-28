@@ -36,9 +36,9 @@ ctest --test-dir build
 ```
 
 The tests are unit tests of the logic, a test of the sender against a fake
-GrandOrgue, a test that drives the processor as a host does, and
-Steinberg's validator, which loads the built plugin and runs the SDK
-conformance tests on it.
+GrandOrgue, tests that drive the processor and the controller as a host does,
+on Windows a test of the plugin's window, and Steinberg's validator, which
+loads the built plugin and runs the SDK conformance tests on it.
 
 The plugin also builds as part of GrandOrgue with `-DGO_BUILD_VST_ORGUE=ON`,
 and is then included in its packages. `build-scripts/for-container/build.sh` of

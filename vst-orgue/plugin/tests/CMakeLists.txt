@@ -27,6 +27,32 @@ target_sources(VSTOrgueTestProcessor PRIVATE
   ${VSTORGUE_VST3SDK_DIR}/public.sdk/source/common/memorystream.cpp)
 target_link_libraries(VSTOrgueTestProcessor PRIVATE sdk sdk_hosting)
 
+# The controller's side of the window, with a connected processor
+vstorgue_add_test(VSTOrgueTestController)
+target_sources(VSTOrgueTestController PRIVATE
+  VSTOrgueFakeServer.cpp
+  VSTOrgueTestPlugin.cpp
+  ../src/VSTOrgueController.cpp
+  ${PROJECT_SOURCE_DIR}/${VSTORGUE_EDITOR_SOURCE}
+  ../src/VSTOrgueProcessor.cpp
+  ../src/VSTOrgueStateStream.cpp
+  ${VSTORGUE_VST3SDK_DIR}/public.sdk/source/common/memorystream.cpp)
+target_link_libraries(VSTOrgueTestController PRIVATE
+  sdk sdk_hosting ${VSTORGUE_EDITOR_LIBRARIES})
+
+# The window itself: Windows only, run with Wine when cross-building
+if(WIN32)
+  vstorgue_add_test(VSTOrgueTestEditorWin)
+  target_sources(VSTOrgueTestEditorWin PRIVATE
+    VSTOrgueTestPlugin.cpp
+    ../src/VSTOrgueController.cpp
+    ../src/VSTOrgueEditorWin.cpp
+    ../src/VSTOrgueProcessor.cpp
+    ../src/VSTOrgueStateStream.cpp)
+  target_link_libraries(VSTOrgueTestEditorWin PRIVATE
+    sdk sdk_hosting ${VSTORGUE_EDITOR_LIBRARIES})
+endif()
+
 # Steinberg's validator loads the built plugin and runs the SDK conformance
 # tests on it. It cannot run a Windows plugin from a Linux build.
 if(NOT CMAKE_CROSSCOMPILING)

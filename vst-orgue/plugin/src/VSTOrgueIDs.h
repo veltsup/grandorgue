@@ -32,6 +32,25 @@ enum ParamId : Steinberg::Vst::ParamID {
   PARAM_STATUS = 6,
 };
 
+/** The id of the message by which the controller asks for the status */
+constexpr const char *MSG_STATUS_REQUEST = "VSTOrgueStatusRequest";
+/**
+ * The id of the processor's answer, with the status as STATUS_ATTRIBUTE and
+ * the channel of the last note the host sent as HOST_CHANNEL_ATTRIBUTE
+ * (1..16, or 0 before the first note)
+ */
+constexpr const char *MSG_STATUS = "VSTOrgueStatus";
+constexpr const char *STATUS_ATTRIBUTE = "status";
+constexpr const char *HOST_CHANNEL_ATTRIBUTE = "hostChannel";
+/**
+ * The id of the message by which the controller passes the channel chosen
+ * in the window to the processor, as CHANNEL_ATTRIBUTE (0 for the host's
+ * channel). Hosts need not pass the window's parameter edits on, and some do
+ * not.
+ */
+constexpr const char *MSG_SET_CHANNEL = "VSTOrgueSetChannel";
+constexpr const char *CHANNEL_ATTRIBUTE = "channel";
+
 } // namespace VSTOrgueIDs
 
 #endif /* VSTORGUEIDS_H */

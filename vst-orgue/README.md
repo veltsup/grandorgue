@@ -54,12 +54,15 @@ must be drawn as for playing from a keyboard.
 ### Using it in a host
 
 1. Restart the host after installing the plugin, so that it finds it.
-2. Choose **VST Orgue** as the instrument plugin of a track or staff.
-3. Set the MIDI channel in the plugin's parameters, and map that channel to
-   a manual in GrandOrgue.
+2. Choose **VST Orgue** as the instrument plugin of a track or staff. On
+   Windows the plugin has a window.
+3. Choose the MIDI channel in the window, and map that channel to a manual
+   in GrandOrgue. The window also shows whether the plugin is connected to
+   GrandOrgue.
 
 The channel is **From host** by default: each note keeps the channel the
-host gives it. A fixed channel 1-16 overrides it.
+host gives it. The item shows that channel, for example "From host
+(now 1)", after the first note. A fixed channel 1-16 overrides it.
 
 To send the staves of an organ score to different manuals and the pedal,
 make each of them a separate instrument, each with its own VST Orgue and a
@@ -69,9 +72,11 @@ same channel.
 In a DAW that passes its tracks' MIDI channels on, one instance with From
 host can play several manuals.
 
-The plugin has no window: its parameters can be set in hosts that show a
-generic parameter list, such as Reaper. In hosts without one every instance
-plays on the host's channel in play mode.
+The window is on Windows only, and has only the status and the channel.
+The other parameters, such as the mode, can be set in hosts that show a
+generic parameter list, such as Reaper. On Linux and macOS, hosts without
+one cannot set them yet, so every instance plays on the host's channel in
+play mode.
 
 The plugin connects to GrandOrgue's default instance; GrandOrgue started
 with `--instance` is not supported yet.

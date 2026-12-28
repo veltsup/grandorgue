@@ -5,10 +5,12 @@
 
 #include "VSTOrgueController.h"
 
+#include <algorithm>
+
 #include "pluginterfaces/base/ustring.h"
 
+#include "VSTOrgueEditor.h"
 #include "VSTOrgueIDs.h"
-#include "VSTOrgueSender.h"
 #include "VSTOrgueStateStream.h"
 
 using namespace Steinberg;
@@ -153,4 +155,91 @@ tresult PLUGIN_API VSTOrgueController::setComponentState(IBStream *pState) {
       S::toNormalized(S::DELAY_MS, settings.GetDelayMs()));
   }
   return result;
+}
+
+IPlugView *PLUGIN_API VSTOrgueController::createView(FIDString name) {
+  return name && FIDStringsEqual(name, ViewType::kEditor)
+    ? VSTOrgueEditor::create(*this)
+    : nullptr;
+}
+
+tresult PLUGIN_API
+VSTOrgueController::setParamNormalized(ParamID tag, ParamValue value) {
+  const tresult result = EditController::setParamNormalized(tag, value);
+
+  if (p_editor)
+    p_editor->Update();
+  return result;
+}
+
+tresult PLUGIN_API VSTOrgueController::notify(IMessage *pMessage) {
+  IAttributeList *pAttributes = pMessage ? pMessage->getAttributes() : nullptr;
+  int64 status = 0;
+  int64 hostChannel = 0;
+  tresult result = kResultFalse;
+
+  if (
+    pAttributes
+    && FIDStringsEqual(pMessage->getMessageID(), VSTOrgueIDs::MSG_STATUS)
+    && pAttributes->getInt(VSTOrgueIDs::STATUS_ATTRIBUTE, status)
+      == kResultOk) {
+    if (
+      pAttributes->getInt(VSTOrgueIDs::HOST_CHANNEL_ATTRIBUTE, hostChannel)
+      == kResultOk)
+      // shown by the next Update(), which setParamNormalized() calls
+      m_HostChannel = unsigned(std::clamp<int64>(hostChannel, 0, 16));
+    setParamNormalized(
+      VSTOrgueIDs::PARAM_STATUS,
+      VSTOrgueSender::statusToNormalized(VSTOrgueSender::Status(
+        std::clamp<int64>(status, 0, VSTOrgueSender::N_STATUS_STEPS))));
+    result = kResultOk;
+  } else
+    result = EditController::notify(pMessage);
+  return result;
+}
+
+void VSTOrgueController::editorAttached(EditorView *pEditor) {
+  // createView() makes only VSTOrgueEditors
+  p_editor = static_cast<VSTOrgueEditor *>(pEditor);
+}
+
+void VSTOrgueController::editorRemoved(EditorView *pEditor) {
+  if (p_editor == pEditor)
+    p_editor = nullptr;
+}
+
+unsigned VSTOrgueController::GetChannel() {
+  return S::fromNormalized(
+    S::CHANNEL, getParamNormalized(VSTOrgueIDs::PARAM_CHANNEL));
+}
+
+void VSTOrgueController::SetChannelFromEditor(unsigned channel) {
+  const ParamValue value = S::toNormalized(S::CHANNEL, channel);
+
+  IPtr<IMessage> oMessage = owned(allocateMessage());
+
+  beginEdit(VSTOrgueIDs::PARAM_CHANNEL);
+  setParamNormalized(VSTOrgueIDs::PARAM_CHANNEL, value);
+  performEdit(VSTOrgueIDs::PARAM_CHANNEL, value);
+  endEdit(VSTOrgueIDs::PARAM_CHANNEL);
+  // also directly, for hosts that do not pass the edit on
+  if (oMessage) {
+    oMessage->setMessageID(VSTOrgueIDs::MSG_SET_CHANNEL);
+    oMessage->getAttributes()->setInt(VSTOrgueIDs::CHANNEL_ATTRIBUTE, channel);
+    sendMessage(oMessage);
+  }
+}
+
+VSTOrgueSender::Status VSTOrgueController::GetStatus() {
+  return VSTOrgueSender::statusFromNormalized(
+    getParamNormalized(VSTOrgueIDs::PARAM_STATUS));
+}
+
+void VSTOrgueController::RequestStatus() {
+  IPtr<IMessage> oMessage = owned(allocateMessage());
+
+  if (oMessage) {
+    oMessage->setMessageID(VSTOrgueIDs::MSG_STATUS_REQUEST);
+    sendMessage(oMessage);
+  }
 }

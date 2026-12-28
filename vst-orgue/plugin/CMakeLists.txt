@@ -34,13 +34,25 @@ endif()
 target_compile_features(VSTOrgueLogic PUBLIC cxx_std_20)
 set_target_properties(VSTOrgueLogic PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+# The plugin's window is native: VSTGUI does not build with MinGW. Other
+# platforms have no window yet; hosts show a generic one there.
+if(WIN32)
+  set(VSTORGUE_EDITOR_SOURCE src/VSTOrgueEditorWin.cpp)
+  set(VSTORGUE_EDITOR_LIBRARIES gdi32 user32)
+else()
+  set(VSTORGUE_EDITOR_SOURCE src/VSTOrgueEditorNone.cpp)
+  set(VSTORGUE_EDITOR_LIBRARIES)
+endif()
+
 smtg_add_vst3plugin(VSTOrgue
   src/VSTOrgueController.cpp
+  ${VSTORGUE_EDITOR_SOURCE}
   src/VSTOrgueEntry.cpp
   src/VSTOrgueProcessor.cpp
   src/VSTOrgueStateStream.cpp
 )
-target_link_libraries(VSTOrgue PRIVATE VSTOrgueLogic sdk)
+target_link_libraries(VSTOrgue PRIVATE
+  VSTOrgueLogic sdk ${VSTORGUE_EDITOR_LIBRARIES})
 target_compile_features(VSTOrgue PRIVATE cxx_std_20)
 target_compile_definitions(VSTOrgue PRIVATE
   VSTORGUE_VERSION="${PROJECT_VERSION}")

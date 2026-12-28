@@ -5,6 +5,7 @@
 
 #include "VSTOrgueProcessor.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "gobridge/GOBridgeEndpoint.h"
@@ -144,6 +145,15 @@ void VSTOrgueProcessor::ApplyParameterChanges(IParameterChanges *pChanges) {
     ApplySettings();
 }
 
+void VSTOrgueProcessor::ApplyPendingChannel() {
+  const unsigned channel = m_PendingChannel.exchange(NO_PENDING_CHANNEL);
+
+  if (channel != NO_PENDING_CHANNEL) {
+    m_settings.SetChannel(channel);
+    ApplySettings();
+  }
+}
+
 void VSTOrgueProcessor::ForwardEvents(IEventList *pEvents) {
   const int32 nEvents = pEvents ? pEvents->getEventCount() : 0;
   const int64_t blockStartUs = VSTOrgueSender::nowUs();
@@ -156,13 +166,16 @@ void VSTOrgueProcessor::ForwardEvents(IEventList *pEvents) {
     if (pEvents->getEvent(eventI, event) == kResultOk) {
       if (
         event.type == Event::kNoteOnEvent && event.noteOn.pitch >= 0
-        && event.noteOn.pitch <= MAX_KEY)
+        && event.noteOn.pitch <= MAX_KEY) {
+        const uint8_t hostChannelBits = to_channel_bits(event.noteOn.channel);
+
+        m_HostChannel = hostChannelBits + 1u;
         isMapped = m_mapper.MapNoteOn(
           uint8_t(event.noteOn.pitch),
           event.noteOn.velocity,
-          to_channel_bits(event.noteOn.channel),
+          hostChannelBits,
           queued.m_message);
-      else if (
+      } else if (
         event.type == Event::kNoteOffEvent && event.noteOff.pitch >= 0
         && event.noteOff.pitch <= MAX_KEY)
         isMapped = m_mapper.MapNoteOff(
@@ -228,6 +241,7 @@ void VSTOrgueProcessor::outputSilence(ProcessData &data) {
 
 tresult PLUGIN_API VSTOrgueProcessor::process(ProcessData &data) {
   ApplyParameterChanges(data.inputParameterChanges);
+  ApplyPendingChannel();
   if (o_sender && !m_IsOffline) {
     ForwardEvents(data.inputEvents);
     CheckTransport(data.processContext);
@@ -236,6 +250,42 @@ tresult PLUGIN_API VSTOrgueProcessor::process(ProcessData &data) {
   if (data.numSamples > 0)
     outputSilence(data);
   return kResultOk;
+}
+
+tresult PLUGIN_API VSTOrgueProcessor::notify(IMessage *pMessage) {
+  IAttributeList *pAttributes = pMessage ? pMessage->getAttributes() : nullptr;
+  int64 channel = 0;
+  tresult result = kResultFalse;
+
+  if (
+    pAttributes
+    && FIDStringsEqual(pMessage->getMessageID(), VSTOrgueIDs::MSG_SET_CHANNEL)
+    && pAttributes->getInt(VSTOrgueIDs::CHANNEL_ATTRIBUTE, channel)
+      == kResultOk) {
+    // the audio thread owns the settings: process() applies it
+    m_PendingChannel = unsigned(std::clamp<int64>(
+      channel,
+      VSTOrgueSettings::CHANNEL.m_min,
+      VSTOrgueSettings::CHANNEL.m_max));
+    result = kResultOk;
+  } else if (
+    pMessage
+    && FIDStringsEqual(
+      pMessage->getMessageID(), VSTOrgueIDs::MSG_STATUS_REQUEST)) {
+    IPtr<IMessage> oAnswer = owned(allocateMessage());
+
+    if (oAnswer) {
+      oAnswer->setMessageID(VSTOrgueIDs::MSG_STATUS);
+      oAnswer->getAttributes()->setInt(
+        VSTOrgueIDs::STATUS_ATTRIBUTE, int64(GetStatus()));
+      oAnswer->getAttributes()->setInt(
+        VSTOrgueIDs::HOST_CHANNEL_ATTRIBUTE, int64(m_HostChannel.load()));
+      sendMessage(oAnswer);
+    }
+    result = kResultOk;
+  } else
+    result = AudioEffect::notify(pMessage);
+  return result;
 }
 
 tresult PLUGIN_API VSTOrgueProcessor::setState(IBStream *pState) {

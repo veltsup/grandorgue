@@ -4,6 +4,13 @@
 
 # GrandOrgue
 
+> **This is an unofficial fork of GrandOrgue.** It adds [VST Orgue](vst-orgue/README.md), a VST3 plugin for playing GrandOrgue from a DAW or a notation program without a virtual MIDI cable.
+>
+> - Downloads: [releases of this fork](https://github.com/veltsup/grandorgue/releases). Report problems with this version [here](https://github.com/veltsup/grandorgue/issues), not to the original project.
+> - This is a preview. On Windows it has been tested with the portable `.zip` package; the `.exe` installer has not been tested. On Linux the `.deb` package has only been checked to install and start, and the `.rpm` package has not been tested.
+> - All the other links below lead to the original project, whose versions do not include VST Orgue.
+> - The update check of GrandOrgue also looks at the original project: installing an update from there removes the VST Orgue support.
+
 GrandOrgue is a sample based pipe organ simulator.
 
 It currently supports Linux, Windows and macOS. Porting to other OS supported by RtMidi, RtAudio and wxWidgets should be possible with some build system adjustments.

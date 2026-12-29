@@ -1,7 +1,9 @@
 # VST Orgue bridge: architecture
 
 The bridge plays GrandOrgue from a VST3 host, such as a DAW or a notation
-program, without a virtual MIDI cable. This document describes how the parts
+program, without a virtual MIDI cable. It exists only in this fork: the
+[original GrandOrgue](https://github.com/GrandOrgue/grandorgue) has no bridge,
+so the plugin cannot connect to it. This document describes how the parts
 work together and why. Related documents:
 
 - [vst-orgue/README.md](../vst-orgue/README.md): installing and using the

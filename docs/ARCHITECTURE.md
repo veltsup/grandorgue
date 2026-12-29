@@ -1,6 +1,9 @@
 # GrandOrgue: architecture, interfaces and modules
 
-This document describes the structure of GrandOrgue, including VST Orgue.
+This document describes the structure of GrandOrgue in this fork, which adds
+VST Orgue to the [original project](https://github.com/GrandOrgue/grandorgue).
+Only the parts named VST Orgue or bridge, `vst-orgue/` and the container build
+are specific to the fork; the rest describes the original program.
 
 Paths are relative to `src/grandorgue/`, except when they start with `src/`,
 `cmake/`, `build-scripts/` or `vst-orgue/`. Points that have not been verified by running or from the
@@ -610,7 +613,9 @@ in C++, so they are the program's main attack surface. For the bridge, see
 the code is changed.
 
 - **Network:** the only network connection is the update check (9.1). The target is set by
-  the CMake variable `GITHUB_PROJECT` (default `GrandOrgue/grandorgue`). The VST Orgue bridge is local and opens no network port.
+  the CMake variable `GITHUB_PROJECT` (default `GrandOrgue/grandorgue`, the
+  original project also in this fork, whose own releases it therefore does not
+  notice). The VST Orgue bridge is local and opens no network port.
   The download button opens a fixed address in the browser (`updater/settings.h`).
   There is no telemetry, and crash reports (`GOCrashHandler`) stay on the machine.
 - **Processes:** `wxExecute` is used only to restart the application

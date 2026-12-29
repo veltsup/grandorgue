@@ -1,5 +1,7 @@
 # Installation of GrandOrgue
 
+> **This is an unofficial fork of GrandOrgue.** Download the packages with VST Orgue from the [releases of this fork](https://github.com/veltsup/grandorgue/releases). The links below lead to the original project, whose packages do not include VST Orgue. [vst-orgue/README.md](vst-orgue/README.md) tells how to set up the plugin.
+
 This document describes installing GrandOrgue from already built installation files. If you want to build these files from sources see [BUILD.md](BUILD.md).
 
 Generally, for installing GrandOrgue or upgrading from a previous version you have to do two steps:

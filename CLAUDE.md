@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
+This repository is an unofficial fork of [GrandOrgue](https://github.com/GrandOrgue/grandorgue) that adds VST Orgue, a VST3 plugin for playing GrandOrgue from a VST3 host.
+
 GrandOrgue is a sample-based pipe organ simulator written in C++20 with wxWidgets GUI. It supports cross-platform audio (Linux/Windows/macOS) via multiple backends (PortAudio, RtAudio, JACK) and provides realistic polyphonic organ sound synthesis with multi-threaded audio processing.
 
 ## Building the Project

@@ -1,5 +1,7 @@
 # Building GrandOrgue from sources
 
+> **This is an unofficial fork of GrandOrgue.** The links to the GrandOrgue sources below lead to the original project, which includes neither VST Orgue nor [building in a container](#building-in-a-container). To get the sources of this fork, run `git clone --recurse-submodules -b vst-orgue-release https://github.com/veltsup/grandorgue.git`.
+
 ## Obtaining the source code
 ### With git
 The simplest way of getting the source code is to use `git`.

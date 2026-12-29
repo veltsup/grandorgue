@@ -6,6 +6,11 @@ instance sends the notes of its track to GrandOrgue's "VST Orgue" MIDI input
 device over a local connection. The plugin outputs silence: the sound comes
 from GrandOrgue.
 
+The plugin needs the GrandOrgue of
+[this fork](https://github.com/veltsup/grandorgue/releases), running on the same
+computer. The [original GrandOrgue](https://github.com/GrandOrgue/grandorgue)
+does not have the VST Orgue MIDI input.
+
 This document is for users. The code is in two parts:
 
 - [plugin/](plugin/README.md): the plugin
@@ -16,7 +21,7 @@ This document is for users. The code is in two parts:
 
 ### Installing the plugin
 
-The `.deb` and `.rpm` packages of GrandOrgue install the plugin into
+The `.deb` and `.rpm` packages of this fork install the plugin into
 `/usr/lib/vst3`, where hosts find it. On Windows, with the Linux `.tar.gz`
 package, or for a plugin you have built, copy the whole `VSTOrgue.vst3` folder
 (from `VST3` of the GrandOrgue installation, from `lib/vst3` of the `.tar.gz`
